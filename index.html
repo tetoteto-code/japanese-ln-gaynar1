@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gainar Elder — Japanese Lesson System</title>
+<style>
+  :root {
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --teal-dark: #0F6E56;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --gray-50: #F8F7F4;
+    --gray-100: #ECEAE4;
+    --gray-400: #888780;
+    --gray-700: #444441;
+    --gray-900: #1C1C1A;
+    --red-light: #FCEBEB;
+    --red: #A32D2D;
+    --blue-light: #E6F1FB;
+    --blue: #185FA5;
+    --font: 'Georgia', serif;
+    --mono: 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--gray-50);
+    color: var(--gray-900);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    background: var(--gray-900);
+    color: #fff;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 3px solid var(--teal);
+  }
+  .app-header h1 { font-size: 17px; font-weight: normal; letter-spacing: 0.04em; }
+  .app-header .sub { font-size: 11px; color: var(--gray-400); letter-spacing: 0.08em; margin-top: 2px; }
+  .phase-badge {
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    background: var(--teal); color: #fff;
+    padding: 4px 10px; border-radius: 20px;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid var(--gray-100);
+    padding: 0 1.5rem;
+  }
+  .tab {
+    padding: 0.75rem 1.25rem;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--gray-400);
+    border-bottom: 2px solid transparent;
+    letter-spacing: 0.03em;
+    transition: all 0.15s;
+    background: none; border-top: none; border-left: none; border-right: none;
+    font-family: var(--font);
+  }
+  .tab.active { color: var(--teal-dark); border-bottom-color: var(--teal); }
+  .tab:hover { color: var(--gray-700); }
+
+  /* ── PANELS ── */
+  .panel { display: none; padding: 1.5rem; max-width: 760px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  /* ── SECTION LABELS ── */
+  .sec-label {
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--gray-400);
+    margin-bottom: 0.75rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .sec-label::before {
+    content: ''; display: block; width: 3px; height: 14px;
+    background: var(--teal); border-radius: 2px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: #fff;
+    border: 1px solid var(--gray-100);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 14px; font-weight: bold; color: var(--gray-700);
+    margin-bottom: 0.5rem;
+  }
+
+  /* ── TOPIC SELECTOR ── */
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.625rem;
+    margin-bottom: 1rem;
+  }
+  .topic-btn {
+    background: #fff; border: 1px solid var(--gray-100);
+    border-radius: 10px; padding: 0.75rem 1rem;
+    text-align: left; cursor: pointer;
+    font-family: var(--font); font-size: 13px; color: var(--gray-700);
+    transition: all 0.15s;
+  }
+  .topic-btn:hover { border-color: var(--teal); color: var(--teal-dark); }
+  .topic-btn.selected {
+    background: var(--teal-light); border-color: var(--teal);
+    color: var(--teal-dark); font-weight: bold;
+  }
+  .topic-icon { font-size: 18px; display: block; margin-bottom: 4px; }
+  .topic-name { font-size: 12px; }
+
+  /* ── QUESTION CARDS ── */
+  .q-card {
+    background: var(--gray-50);
+    border-left: 3px solid var(--teal);
+    border-radius: 0 10px 10px 0;
+    padding: 0.875rem 1rem;
+    margin-bottom: 0.625rem;
+    font-size: 15px;
+    line-height: 1.7;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .q-card:hover { background: var(--teal-light); }
+  .q-card .hint { font-size: 11px; color: var(--gray-400); margin-top: 4px; font-style: italic; }
+
+  /* ── RECORDING ── */
+  .rec-controls {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1rem; background: var(--gray-900);
+    border-radius: 12px; margin-bottom: 1rem;
+  }
+  .rec-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; transition: all 0.15s; flex-shrink: 0;
+  }
+  .rec-btn.idle { background: var(--teal); }
+  .rec-btn.recording { background: #E24B4A; animation: pulse 1.2s infinite; }
+  .rec-btn.paused { background: var(--amber); }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(226,75,74,0.5); }
+    50% { box-shadow: 0 0 0 8px rgba(226,75,74,0); }
+  }
+  .rec-info { flex: 1; }
+  .rec-status { font-size: 12px; color: var(--gray-400); margin-bottom: 4px; }
+  .rec-timer { font-size: 22px; color: #fff; font-family: var(--mono); letter-spacing: 0.1em; }
+  .rec-waveform {
+    height: 24px; display: flex; align-items: center; gap: 2px;
+  }
+  .wave-bar {
+    width: 3px; background: var(--teal); border-radius: 2px;
+    height: 4px; transition: height 0.1s;
+  }
+  .recording .wave-bar { animation: wave 0.6s ease-in-out infinite alternate; }
+  @keyframes wave { to { height: 20px; } }
+  .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(4) { animation-delay: 0.15s; }
+  .wave-bar:nth-child(5) { animation-delay: 0.05s; }
+
+  /* ── TRANSCRIPT INPUT ── */
+  textarea {
+    width: 100%; border: 1px solid var(--gray-100);
+    border-radius: 10px; padding: 0.875rem 1rem;
+    font-family: var(--font); font-size: 14px; line-height: 1.8;
+    color: var(--gray-900); background: #fff;
+    resize: vertical; min-height: 120px;
+    transition: border-color 0.15s;
+  }
+  textarea:focus { outline: none; border-color: var(--teal); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding: 0.625rem 1.25rem; border-radius: 8px;
+    font-family: var(--font); font-size: 13px; cursor: pointer;
+    border: 1px solid; transition: all 0.15s; letter-spacing: 0.02em;
+  }
+  .btn-primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .btn-primary:hover { background: var(--teal-dark); border-color: var(--teal-dark); }
+  .btn-outline { background: #fff; color: var(--gray-700); border-color: var(--gray-100); }
+  .btn-outline:hover { border-color: var(--gray-400); }
+  .btn-amber { background: var(--amber-light); color: var(--amber); border-color: var(--amber); }
+  .btn-row { display: flex; gap: 0.625rem; flex-wrap: wrap; margin-top: 0.75rem; }
+
+  /* ── ANALYSIS ── */
+  .analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+  .analysis-box {
+    border-radius: 10px; padding: 1rem;
+    border: 1px solid var(--gray-100);
+  }
+  .analysis-box.repeat { background: var(--red-light); border-color: #F7C1C1; }
+  .analysis-box.upgrade { background: var(--teal-light); border-color: #9FE1CB; }
+  .analysis-box.accent { background: var(--amber-light); border-color: #FAC775; }
+  .analysis-box.grammar { background: var(--blue-light); border-color: #B5D4F4; }
+  .analysis-box h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+  .analysis-box.repeat h3 { color: var(--red); }
+  .analysis-box.upgrade h3 { color: var(--teal-dark); }
+  .analysis-box.accent h3 { color: var(--amber); }
+  .analysis-box.grammar h3 { color: var(--blue); }
+  .tag {
+    display: inline-block; font-size: 12px; padding: 3px 8px;
+    border-radius: 6px; margin: 2px;
+  }
+  .tag-red { background: #F7C1C1; color: var(--red); }
+  .tag-teal { background: #9FE1CB; color: var(--teal-dark); }
+  .tag-amber { background: #FAC775; color: var(--amber); }
+  .tag-blue { background: #B5D4F4; color: var(--blue); }
+
+  /* ── UPGRADE PAIRS ── */
+  .upgrade-pair {
+    display: grid; grid-template-columns: 1fr 24px 1fr;
+    align-items: center; gap: 0.5rem; margin-bottom: 0.625rem;
+  }
+  .from-box {
+    background: var(--gray-50); border-radius: 8px;
+    padding: 0.5rem 0.75rem; font-size: 13px; color: var(--gray-700);
+    border: 1px solid var(--gray-100);
+  }
+  .arrow { text-align: center; color: var(--teal); font-size: 16px; }
+  .to-box {
+    background: var(--teal-light); border-radius: 8px;
+    padding: 0.5rem 0.75rem; font-size: 13px; color: var(--teal-dark);
+    border: 1px solid var(--teal); font-weight: bold;
+  }
+
+  /* ── GRAMMAR FOCUS ── */
+  .grammar-focus {
+    border: 1px solid var(--gray-100); border-radius: 10px;
+    padding: 1rem; margin-bottom: 0.75rem;
+    background: #fff;
+  }
+  .grammar-focus .pattern { font-size: 16px; color: var(--teal-dark); font-weight: bold; margin-bottom: 0.375rem; }
+  .grammar-focus .rule { font-size: 12px; color: var(--gray-400); margin-bottom: 0.625rem; }
+  .grammar-focus .ex {
+    background: var(--gray-50); border-radius: 7px;
+    padding: 0.5rem 0.75rem; font-size: 13px; line-height: 1.7;
+    margin-bottom: 0.375rem; color: var(--gray-900);
+  }
+
+  /* ── PRINT SHEET ── */
+  .print-sheet {
+    background: #fff; border: 1px solid var(--gray-100);
+    border-radius: 12px; padding: 1.5rem;
+  }
+  .print-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 1.25rem; padding-bottom: 1rem;
+    border-bottom: 2px solid var(--gray-900);
+  }
+  .print-title { font-size: 18px; }
+  .print-meta { font-size: 11px; color: var(--gray-400); text-align: right; line-height: 1.8; }
+  .print-section { margin-bottom: 1.25rem; }
+  .print-section-title {
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--teal-dark); border-bottom: 1px solid var(--teal-light);
+    padding-bottom: 4px; margin-bottom: 0.75rem;
+  }
+  .print-pair {
+    display: grid; grid-template-columns: 1fr 20px 1fr;
+    gap: 6px; align-items: center; margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .print-from { color: var(--gray-400); }
+  .print-to { color: var(--gray-900); font-weight: bold; }
+  .blank-line {
+    border-bottom: 1px solid var(--gray-100);
+    margin-bottom: 8px; height: 28px;
+    display: flex; align-items: center;
+    font-size: 13px; color: var(--gray-400);
+    padding: 0 4px;
+  }
+
+  /* ── AI LOADING ── */
+  .ai-loading {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--gray-400); padding: 1rem 0;
+  }
+  .dot-flashing {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--teal); animation: dot 1.2s infinite;
+  }
+  .dot-flashing:nth-child(2) { animation-delay: 0.2s; }
+  .dot-flashing:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+  .hidden { display: none !important; }
+
+  /* ── PRINT ── */
+  @media print {
+    body { background: #fff; }
+    .app-header, .tabs, #tab-setup, #tab-lesson, #tab-analysis { display: none !important; }
+    #tab-print { display: block !important; padding: 0; max-width: 100%; }
+    .btn-row { display: none; }
+    .print-sheet { border: none; padding: 0; border-radius: 0; }
+  }
+
+  @media (max-width: 600px) {
+    .analysis-grid { grid-template-columns: 1fr; }
+    .upgrade-pair { grid-template-columns: 1fr 20px 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div>
+    <div class="app-header h1" style="font-size:17px;font-weight:normal;letter-spacing:0.04em;">ガイナー長老 日本語レッスン</div>
+    <div class="sub">N2 目標 ／ 文法強化 ／ 表現の幅を広げる</div>
+  </div>
+  <div class="phase-badge" id="phase-badge">準備中</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('setup')">① 準備</button>
+  <button class="tab" onclick="switchTab('lesson')">② レッスン前半</button>
+  <button class="tab" onclick="switchTab('analysis')">③ 分析・後半練習</button>
+  <button class="tab" onclick="switchTab('print')">④ 復習プリント</button>
+</div>
+
+<!-- ════════ PANEL 1: SETUP ════════ -->
+<div id="tab-setup" class="panel active">
+  <div class="sec-label">トピックを選ぶ</div>
+  <div class="topic-grid">
+    <button class="topic-btn" onclick="selectTopic('nature', this)">
+      <span class="topic-icon">🌿</span><span class="topic-name">自然・ハイキング・鳥</span>
+    </button>
+    <button class="topic-btn" onclick="selectTopic('faith', this)">
+      <span class="topic-icon">📖</span><span class="topic-name">信仰・聖典・教会</span>
+    </button>
+    <button class="topic-btn" onclick="selectTopic('culture', this)">
+      <span class="topic-icon">⛩️</span><span class="topic-name">日本の文化</span>
+    </button>
+    <button class="topic-btn" onclick="selectTopic('history', this)">
+      <span class="topic-icon">🌍</span><span class="topic-name">世界の歴史・深掘り</span>
+    </button>
+    <button class="topic-btn" onclick="selectTopic('business', this)">
+      <span class="topic-icon">✈️</span><span class="topic-name">ビジネス・航空・夢</span>
+    </button>
+    <button class="topic-btn" onclick="selectTopic('conversation', this)">
+      <span class="topic-icon">🗣️</span><span class="topic-name">日本人との会話術</span>
+    </button>
+  </div>
+
+  <div id="q-section" class="hidden">
+    <div class="sec-label" style="margin-top:1.25rem;">今日の質問を選ぶ（クリックで拡大表示）</div>
+    <div id="q-list"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startLesson()">レッスン前半を始める →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ PANEL 2: LESSON ════════ -->
+<div id="tab-lesson" class="panel">
+
+  <div class="card">
+    <div class="card-title" id="lesson-topic-title">選択されたトピック</div>
+    <div id="lesson-qs"></div>
+  </div>
+
+  <!-- Gmail取得セクション -->
+  <div style="margin-top:1.25rem;">
+    <div class="sec-label">文字起こしを取得</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
+
+      <!-- Gmail自動取得 -->
+      <div class="card" style="border:1.5px solid #B5D4F4;cursor:pointer;" onclick="toggleGmailPanel()">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="font-size:24px;">📨</div>
+          <div>
+            <div style="font-size:13px;font-weight:bold;color:var(--blue);">Gmail から自動取得</div>
+            <div style="font-size:11px;color:var(--gray-400);">Meet の文字起こしメールを検索</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手動コピペ -->
+      <div class="card" style="border:1.5px solid #9FE1CB;cursor:pointer;" onclick="focusManual()">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="font-size:24px;">✍️</div>
+          <div>
+            <div style="font-size:13px;font-weight:bold;color:var(--teal-dark);">手動で入力・コピペ</div>
+            <div style="font-size:11px;color:var(--gray-400);">テキストを直接貼り付け</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gmail パネル -->
+    <div id="gmail-panel" class="hidden">
+      <div class="card" style="background:var(--blue-light);border:1px solid #B5D4F4;">
+        <div style="font-size:13px;font-weight:bold;color:var(--blue);margin-bottom:0.75rem;">📨 Gmail — Meet 文字起こし検索</div>
+        <div style="font-size:12px;color:var(--gray-400);margin-bottom:0.75rem;">
+          Google Meet のレッスン後、Gmail に届く文字起こしメールを自動で検索します。
+        </div>
+        <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.75rem;">
+          <input type="text" id="gmail-search-query" value="Google Meet 文字起こし ガイナー"
+            style="flex:1;padding:0.5rem 0.75rem;border:1px solid #B5D4F4;border-radius:8px;font-size:13px;font-family:var(--font);background:#fff;"
+            placeholder="検索キーワード">
+          <button class="btn btn-outline" style="border-color:var(--blue);color:var(--blue);white-space:nowrap;" onclick="searchGmailTranscript()">検索</button>
+        </div>
+        <div id="gmail-results" style="font-size:13px;color:var(--gray-400);">← 検索ボタンを押してください</div>
+        <div id="gmail-loading" class="hidden">
+          <div class="ai-loading"><div class="dot-flashing"></div><div class="dot-flashing"></div><div class="dot-flashing"></div><span>Gmailを検索中...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 手動入力エリア -->
+    <div id="manual-panel">
+      <div class="sec-label" style="margin-top:0.5rem;">文字起こしテキスト</div>
+      <textarea id="transcript-input" placeholder="ここにガイナーさんの発話を入力してください。&#10;&#10;・Google Meet の文字起こしをコピペ&#10;・または手書きで入力&#10;&#10;例：「えーと、わたしは、あの、ハイキングがすきです。きれいな、えー、けしきがあって、とても、きれいでした。」" style="min-height:160px;"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="analyzeTranscript()">AI で分析する →</button>
+        <button class="btn btn-outline" onclick="switchTab('analysis')">手動で後半に進む</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ PANEL 3: ANALYSIS ════════ -->
+<div id="tab-analysis" class="panel">
+  <div id="analysis-loading" class="hidden">
+    <div class="ai-loading">
+      <div class="dot-flashing"></div><div class="dot-flashing"></div><div class="dot-flashing"></div>
+      <span>AIが会話を分析中です...</span>
+    </div>
+  </div>
+
+  <div id="analysis-content">
+    <div class="sec-label">会話の分析結果</div>
+
+    <div class="analysis-grid">
+      <div class="analysis-box repeat">
+        <h3>繰り返し言葉</h3>
+        <div id="repeat-tags"><span class="tag tag-red">分析待ち</span></div>
+      </div>
+      <div class="analysis-box accent">
+        <h3>アクセント要注意</h3>
+        <div id="accent-tags"><span class="tag tag-amber">分析待ち</span></div>
+      </div>
+      <div class="analysis-box grammar">
+        <h3>文法チェック</h3>
+        <div id="grammar-tags"><span class="tag tag-blue">分析待ち</span></div>
+      </div>
+      <div class="analysis-box upgrade">
+        <h3>語彙のレベルアップ候補</h3>
+        <div id="upgrade-tags"><span class="tag tag-teal">分析待ち</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.5rem;">
+      <div class="sec-label">後半練習 — 表現アップグレード</div>
+      <div id="upgrade-pairs">
+        <div class="upgrade-pair">
+          <div class="from-box">きれいでした</div>
+          <div class="arrow">→</div>
+          <div class="to-box">息をのむような景色でした</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.5rem;">
+      <div class="sec-label">文法フォーカス（今日のレッスンより）</div>
+      <div id="grammar-focus-list">
+        <div class="grammar-focus">
+          <div class="pattern">〜ずにはいられない</div>
+          <div class="rule">「どうしても〜してしまう」という強い気持ち。N2頻出。</div>
+          <div class="ex">鳥の鳴き声を聞くと、写真を撮らずにはいられません。</div>
+          <div class="ex">自然の中にいると、心が落ち着かずにはいられません。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:1rem;">
+      <button class="btn btn-amber" onclick="generatePrint()">復習プリントを生成 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ PANEL 4: PRINT ════════ -->
+<div id="tab-print" class="panel">
+  <div class="print-sheet" id="print-sheet">
+    <div class="print-header">
+      <div>
+        <div class="print-title">日本語レッスン 復習プリント</div>
+        <div style="font-size:13px;color:var(--gray-400);margin-top:4px;" id="print-date"></div>
+      </div>
+      <div class="print-meta" id="print-meta">
+        ガイナー長老<br>N2 目標<br>文法強化
+      </div>
+    </div>
+
+    <div class="print-section">
+      <div class="print-section-title">今日のトピック</div>
+      <div id="print-topic" style="font-size:14px;color:var(--gray-700);"></div>
+    </div>
+
+    <div class="print-section">
+      <div class="print-section-title">表現アップグレード — 覚えよう</div>
+      <div id="print-upgrades"></div>
+    </div>
+
+    <div class="print-section">
+      <div class="print-section-title">文法練習 — 空欄を埋めてください</div>
+      <div id="print-grammar-blanks"></div>
+    </div>
+
+    <div class="print-section">
+      <div class="print-section-title">今日繰り返した言葉 → 言い換え練習</div>
+      <div id="print-repeat-practice"></div>
+    </div>
+
+    <div class="print-section">
+      <div class="print-section-title">次回のチャレンジ</div>
+      <div id="print-challenge" style="font-size:13px;line-height:2;"></div>
+    </div>
+  </div>
+
+  <div class="btn-row" style="margin-top:1rem;">
+    <button class="btn btn-primary" onclick="window.print()">🖨️ 印刷する</button>
+    <button class="btn btn-outline" onclick="switchTab('setup')">← 新しいレッスン</button>
+  </div>
+</div>
+
+<script>
+const TOPICS = {
+  nature: {
+    label: '自然・ハイキング・鳥',
+    questions: [
+      { q: '最近、どこかハイキングに行きましたか？どんな景色が心に残りましたか？', hint: '「きれい」の多用に注意' },
+      { q: '鳥を観察するとき、どんな瞬間が一番好きですか？', hint: '動詞の語彙を観察' },
+      { q: '自然の中にいるとき、どんな気持ちになりますか？', hint: '感情表現の幅をチェック' },
+    ]
+  },
+  faith: {
+    label: '信仰・聖典・教会',
+    questions: [
+      { q: '聖典の中で特に心に残っている言葉や教えはありますか？', hint: '価値観・感情語を観察' },
+      { q: '信仰はあなたの日々の生活にどのように影響していますか？', hint: '「大切」「いい」の多用に注意' },
+      { q: '教会のコミュニティについて教えてください。', hint: '人間関係の語彙をチェック' },
+    ]
+  },
+  culture: {
+    label: '日本の文化',
+    questions: [
+      { q: '日本の文化の中で、特に興味深いと感じるものは何ですか？', hint: '形容詞の多様性をチェック' },
+      { q: '日本と自分の国の文化で、一番違うと感じることは何ですか？', hint: '比較表現を観察' },
+      { q: '日本人と話すとき、難しいと感じることはありますか？', hint: '「難しい」の言い換えへ' },
+    ]
+  },
+  history: {
+    label: '世界の歴史・深掘り',
+    questions: [
+      { q: '歴史の中で最も興味を持っている時代や出来事はどれですか？', hint: '時代・因果関係の表現を観察' },
+      { q: 'その歴史的な出来事は、現代にどのような影響を与えていると思いますか？', hint: '〜によって、〜をもたらした などの使用を観察' },
+      { q: '歴史から学べる最も大切な教訓は何だと思いますか？', hint: '抽象的な表現力をチェック' },
+    ]
+  },
+  business: {
+    label: 'ビジネス・航空・夢',
+    questions: [
+      { q: '将来、航空業界でどんな仕事をしたいと思っていますか？', hint: '夢・願望の表現を観察' },
+      { q: 'アジアでビジネスをするために、日本語がどのように役立つと思いますか？', hint: '〜ために、〜によって などの使用' },
+      { q: '夢を実現するために、今どんなことを準備していますか？', hint: 'アクションと目標の接続を観察' },
+    ]
+  },
+  conversation: {
+    label: '日本人との会話術',
+    questions: [
+      { q: '日本人と話すとき、どんなトピックが一番楽しいですか？', hint: '「楽しい」の言い換えへ' },
+      { q: 'もし日本人の友達ができたら、どんなことを一緒にしたいですか？', hint: '条件文〜たら の使用を観察' },
+      { q: '日本語で一番伝えにくいと感じることは何ですか？', hint: '〜にくい、〜づらい の区別' },
+    ]
+  }
+};
+
+const GRAMMAR_BANK = {
+  nature: [
+    { pattern: '〜ずにはいられない', rule: '「どうしても〜してしまう」という強い気持ち。N2頻出。', exs: ['鳥の鳴き声を聞くと、写真を撮らずにはいられません。', 'この景色を見ると、感動せずにはいられません。'] },
+    { pattern: '〜に魅力を感じる', rule: '〜を魅力的に思う。フォーマル寄りの表現。', exs: ['山の静けさに魅力を感じています。', '野鳥観察に魅力を感じる人が増えています。'] }
+  ],
+  faith: [
+    { pattern: '〜にとって', rule: '〜の立場・観点から見て。主語を明確にする。', exs: ['私にとって、信仰は心の支えです。', '彼にとって、その言葉は忘れられないものです。'] },
+    { pattern: '〜欠かせない', rule: '「なくてはならない」という強い必要性。', exs: ['聖典は私の生活に欠かせないものです。', '礼儀は日本文化に欠かせない要素です。'] }
+  ],
+  culture: [
+    { pattern: '〜を感じずにはいられない', rule: '強い感動・引力を表す。文学的な表現。', exs: ['日本の伝統に、深い歴史を感じずにはいられません。', 'この場所に、独特の雰囲気を感じずにはいられません。'] },
+    { pattern: '〜に他ならない', rule: '「まさに〜だ」という断言。論理的な文章に。', exs: ['それは文化の違いに他なりません。', '成功の秘訣は努力に他なりません。'] }
+  ],
+  history: [
+    { pattern: '〜をもたらす', rule: '「〜という結果・影響を与える」。歴史・分析に必須。', exs: ['その出来事は大きな変化をもたらしました。', '技術革新は新しい可能性をもたらします。'] },
+    { pattern: '〜によって', rule: '原因・手段・行為者を示す。受け身文とセットで。', exs: ['戦争によって、多くのものが失われました。', 'この建物はその建築家によって設計されました。'] }
+  ],
+  business: [
+    { pattern: '〜を目指す', rule: '「〜を目標にして進む」。夢・計画の表現に。', exs: ['航空業界でのキャリアを目指しています。', 'N2合格を目指して勉強しています。'] },
+    { pattern: '〜ために', rule: '目的を示す。〜ように との違いに注意。', exs: ['夢を実現するために、毎日練習しています。', '日本人と話すために、語彙を増やしています。'] }
+  ],
+  conversation: [
+    { pattern: '〜たらどうですか', rule: '提案の表現。〜てはどうですか より柔らかい。', exs: ['困ったら、辞書を使ってみたらどうですか？', '日本のドラマを見たらどうですか？'] },
+    { pattern: '〜にくい vs 〜づらい', rule: '〜にくい=物理的に難しい。〜づらい=心理的に難しい。', exs: ['この漢字は書きにくいです。', '断りづらい状況でした。'] }
+  ]
+};
+
+let currentTopic = null;
+let selectedQs = [];
+let isRecording = false;
+let isPaused = false;
+let recTimer = null;
+let seconds = 0;
+let mediaRecorder = null;
+let audioChunks = [];
+
+// ── GMAIL FUNCTIONS ──
+
+function toggleGmailPanel() {
+  const p = document.getElementById('gmail-panel');
+  p.classList.toggle('hidden');
+}
+
+function focusManual() {
+  document.getElementById('transcript-input').focus();
+  document.getElementById('manual-panel').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function searchGmailTranscript() {
+  const query = document.getElementById('gmail-search-query').value.trim();
+  const resultsEl = document.getElementById('gmail-results');
+  const loadingEl = document.getElementById('gmail-loading');
+
+  resultsEl.innerHTML = '';
+  loadingEl.classList.remove('hidden');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        mcp_servers: [{ type: 'url', url: 'https://gmailmcp.googleapis.com/mcp/v1', name: 'gmail-mcp' }],
+        messages: [{
+          role: 'user',
+          content: `Gmailで以下のクエリでメールを検索してください：「${query}」
+最新の5件を検索し、各メールについて以下をJSON配列で返してください：
+[{"id":"メールID","subject":"件名","date":"日付","snippet":"本文の最初の100文字","hasTranscript": true/false}]
+JSONのみ返してください。`
+        }]
+      })
+    });
+
+    const data = await res.json();
+    loadingEl.classList.add('hidden');
+
+    // MCP tool result を探す
+    const toolResults = data.content.filter(b => b.type === 'mcp_tool_result');
+    const textBlocks = data.content.filter(b => b.type === 'text');
+
+    let emails = [];
+    for (const block of [...toolResults, ...textBlocks]) {
+      const raw = block.content?.[0]?.text || block.text || '';
+      try {
+        const cleaned = raw.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
+        if (Array.isArray(parsed)) { emails = parsed; break; }
+      } catch(e) {}
+    }
+
+    if (emails.length === 0) {
+      resultsEl.innerHTML = `<div style="color:var(--gray-400);font-size:13px;">メールが見つかりませんでした。キーワードを変えて試してください。</div>`;
+      return;
+    }
+
+    resultsEl.innerHTML = emails.map((m, i) => `
+      <div style="border:1px solid #B5D4F4;border-radius:8px;padding:0.625rem 0.875rem;margin-bottom:0.5rem;cursor:pointer;background:#fff;transition:background 0.15s;"
+           onmouseover="this.style.background='var(--blue-light)'" onmouseout="this.style.background='#fff'"
+           onclick="loadEmailTranscript('${m.id}')">
+        <div style="font-size:13px;font-weight:bold;color:var(--gray-900);">${m.subject || '(件名なし)'}</div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:2px;">${m.date || ''}</div>
+        <div style="font-size:12px;color:var(--gray-700);margin-top:4px;">${m.snippet || ''}</div>
+        <div style="margin-top:6px;">
+          <span style="font-size:11px;background:var(--blue-light);color:var(--blue);padding:2px 8px;border-radius:10px;">クリックして読み込む</span>
+        </div>
+      </div>
+    `).join('');
+
+  } catch(e) {
+    loadingEl.classList.add('hidden');
+    resultsEl.innerHTML = `<div style="color:var(--red);font-size:13px;">エラー：${e.message}</div>`;
+  }
+}
+
+async function loadEmailTranscript(emailId) {
+  const resultsEl = document.getElementById('gmail-results');
+  resultsEl.innerHTML = '<div class="ai-loading"><div class="dot-flashing"></div><div class="dot-flashing"></div><div class="dot-flashing"></div><span>メール本文を取得中...</span></div>';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        mcp_servers: [{ type: 'url', url: 'https://gmailmcp.googleapis.com/mcp/v1', name: 'gmail-mcp' }],
+        messages: [{
+          role: 'user',
+          content: `メールID「${emailId}」の本文を取得してください。
+文字起こしテキスト部分のみを抽出して、そのまま返してください。
+前置きや説明は不要です。テキストのみ。`
+        }]
+      })
+    });
+
+    const data = await res.json();
+
+    // テキストを抽出
+    let transcript = '';
+    for (const block of data.content) {
+      if (block.type === 'text' && block.text) { transcript += block.text; }
+      if (block.type === 'mcp_tool_result') { transcript += block.content?.[0]?.text || ''; }
+    }
+
+    if (transcript.trim()) {
+      document.getElementById('transcript-input').value = transcript.trim();
+      resultsEl.innerHTML = `<div style="color:var(--teal-dark);font-size:13px;font-weight:bold;">✓ 文字起こしを読み込みました。下のテキストを確認してください。</div>`;
+      document.getElementById('manual-panel').scrollIntoView({ behavior: 'smooth' });
+    } else {
+      resultsEl.innerHTML = `<div style="color:var(--amber);font-size:13px;">本文を取得できませんでした。手動でコピペしてください。</div>`;
+    }
+
+  } catch(e) {
+    resultsEl.innerHTML = `<div style="color:var(--red);font-size:13px;">エラー：${e.message}</div>`;
+  }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('.tab')[['setup','lesson','analysis','print'].indexOf(tab)].classList.add('active');
+  const badges = { setup:'準備中', lesson:'前半', analysis:'後半・分析', print:'復習プリント' };
+  document.getElementById('phase-badge').textContent = badges[tab];
+}
+
+function selectTopic(key, btn) {
+  currentTopic = key;
+  document.querySelectorAll('.topic-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  const t = TOPICS[key];
+  const list = document.getElementById('q-list');
+  list.innerHTML = t.questions.map((q, i) => `
+    <div class="q-card" onclick="toggleQ(${i}, this)">
+      ${q.q}
+      <div class="hint">先生メモ：${q.hint}</div>
+    </div>
+  `).join('');
+  document.getElementById('q-section').classList.remove('hidden');
+  selectedQs = [0];
+}
+
+function toggleQ(i, el) {
+  if (selectedQs.includes(i)) {
+    selectedQs = selectedQs.filter(x => x !== i);
+    el.style.borderLeftColor = 'var(--teal)';
+    el.style.background = '';
+  } else {
+    selectedQs.push(i);
+    el.style.borderLeftColor = 'var(--teal-dark)';
+    el.style.background = 'var(--teal-light)';
+  }
+}
+
+function startLesson() {
+  if (!currentTopic) return;
+  const t = TOPICS[currentTopic];
+  document.getElementById('lesson-topic-title').textContent = '今日のトピック：' + t.label;
+  const qs = document.getElementById('lesson-qs');
+  qs.innerHTML = t.questions.map((q, i) => `
+    <div style="padding:0.75rem 0; border-bottom:1px solid var(--gray-100); font-size:15px; line-height:1.7; color:var(--gray-900);">
+      ${i + 1}. ${q.q}
+      <div style="font-size:11px;color:var(--gray-400);font-style:italic;margin-top:4px;">メモ：${q.hint}</div>
+    </div>
+  `).join('');
+  switchTab('lesson');
+}
+
+
+
+async function analyzeTranscript() {
+  const text = document.getElementById('transcript-input').value.trim();
+  if (!text) { alert('会話の文字起こしを入力してください。'); return; }
+  switchTab('analysis');
+  document.getElementById('analysis-loading').classList.remove('hidden');
+  document.getElementById('analysis-content').style.opacity = '0.3';
+
+  const grammar = currentTopic ? GRAMMAR_BANK[currentTopic] : GRAMMAR_BANK.nature;
+  const topicLabel = currentTopic ? TOPICS[currentTopic].label : '自然';
+
+  const prompt = `あなたは日本語教師のアシスタントです。以下は英語話者（N2目標）の日本語学習者の発話テキストです。
+
+発話：「${text}」
+
+以下をJSON形式で分析してください：
+{
+  "repeat_words": ["繰り返し使われた単語や表現（3つ以内）"],
+  "accent_words": ["アクセントに注意が必要な単語（2〜3つ）"],
+  "grammar_issues": ["文法の問題点や改善点（2〜3つ、短く）"],
+  "upgrade_pairs": [
+    {"from": "元の表現", "to": "より上級の表現"},
+    {"from": "元の表現2", "to": "より上級の表現2"},
+    {"from": "元の表現3", "to": "より上級の表現3"}
+  ],
+  "next_challenge": "次回のチャレンジ一言アドバイス"
+}
+JSONのみ返してください。`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content[0].text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(raw);
+
+    document.getElementById('repeat-tags').innerHTML = (result.repeat_words || []).map(w => `<span class="tag tag-red">${w}</span>`).join('');
+    document.getElementById('accent-tags').innerHTML = (result.accent_words || []).map(w => `<span class="tag tag-amber">${w}</span>`).join('');
+    document.getElementById('grammar-tags').innerHTML = (result.grammar_issues || []).map(w => `<span class="tag tag-blue">${w}</span>`).join('');
+    document.getElementById('upgrade-tags').innerHTML = (result.upgrade_pairs || []).map(p => `<span class="tag tag-teal">${p.from}</span>`).join('');
+
+    document.getElementById('upgrade-pairs').innerHTML = (result.upgrade_pairs || []).map(p => `
+      <div class="upgrade-pair">
+        <div class="from-box">${p.from}</div>
+        <div class="arrow">→</div>
+        <div class="to-box">${p.to}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('grammar-focus-list').innerHTML = grammar.map(g => `
+      <div class="grammar-focus">
+        <div class="pattern">${g.pattern}</div>
+        <div class="rule">${g.rule}</div>
+        ${g.exs.map(e => `<div class="ex">${e}</div>`).join('')}
+      </div>
+    `).join('');
+
+    window._analysisResult = result;
+    window._grammarData = grammar;
+
+  } catch(e) {
+    document.getElementById('repeat-tags').innerHTML = '<span class="tag tag-red">分析エラー。手動で入力してください。</span>';
+  }
+
+  document.getElementById('analysis-loading').classList.add('hidden');
+  document.getElementById('analysis-content').style.opacity = '1';
+}
+
+function generatePrint() {
+  const today = new Date();
+  const dateStr = today.getFullYear() + '年' + (today.getMonth()+1) + '月' + today.getDate() + '日';
+  document.getElementById('print-date').textContent = dateStr + ' ／ 30分レッスン';
+  document.getElementById('print-topic').textContent = currentTopic ? TOPICS[currentTopic].label : '—';
+
+  const result = window._analysisResult || {};
+  const grammar = window._grammarData || GRAMMAR_BANK.nature;
+
+  document.getElementById('print-upgrades').innerHTML = (result.upgrade_pairs || [
+    { from: 'きれいでした', to: '息をのむような景色でした' },
+    { from: 'すきです', to: '魅力を感じています' }
+  ]).map(p => `
+    <div class="print-pair">
+      <div class="print-from">${p.from}</div>
+      <div style="text-align:center;color:var(--teal);">→</div>
+      <div class="print-to">${p.to}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('print-grammar-blanks').innerHTML = grammar.map(g => `
+    <div style="margin-bottom:1rem;">
+      <div style="font-size:13px;font-weight:bold;margin-bottom:0.375rem;">${g.pattern}</div>
+      <div style="font-size:12px;color:var(--gray-400);margin-bottom:0.5rem;">${g.rule}</div>
+      <div class="blank-line">1. ${g.exs[0].replace(/。$/, '').split('').slice(0, Math.floor(g.exs[0].length * 0.6)).join('') + '　＿＿＿＿＿。'}</div>
+      <div class="blank-line">2. （自分で文を作ってみましょう）</div>
+    </div>
+  `).join('');
+
+  document.getElementById('print-repeat-practice').innerHTML = (result.repeat_words || ['きれい', 'すき']).map(w => `
+    <div class="blank-line">「${w}」の代わりに言えること：＿＿＿＿＿＿＿＿</div>
+  `).join('');
+
+  document.getElementById('print-challenge').innerHTML = result.next_challenge
+    ? `✦ ${result.next_challenge}`
+    : '✦ 次回のレッスンまでに、今日の表現を3回使ってみましょう。';
+
+  switchTab('print');
+}
+</script>
+</body>
+</html>
